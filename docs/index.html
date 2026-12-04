@@ -4,134 +4,389 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cbec-did-toolkit · 跨境电商综试区政策 DID 分析工具包</title>
+<meta name="description" content="把「政策冲击 → 企业行为」的 DID 研究做成可跑通的模块：数据合并、政策变量构建、事件研究、被解释变量口径诊断、异质性检验、论文三线表。附带 5.5 万行真实面板上的实测发现与 6 个方法学陷阱。">
+<meta name="author" content="fei212304-hue">
+<meta name="theme-color" content="#2563eb">
+<link rel="canonical" href="https://fei212304-hue.github.io/cbec-did-toolkit/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cbec-did-toolkit">
+<meta property="og:title" content="cbec-did-toolkit · 跨境电商综试区政策 DID 分析工具包">
+<meta property="og:description" content="七步 DID 全流程 + 口径诊断 + 异质性检验 + 三线表导出。附带 5.5 万行面板上的实测发现：同一份数据，7 种口径的 DID 系数相差 88 倍。">
+<meta property="og:url" content="https://fei212304-hue.github.io/cbec-did-toolkit/">
+<meta property="og:image" content="https://fei212304-hue.github.io/cbec-did-toolkit/assets/fig1_trend.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="cbec-did-toolkit · 跨境电商综试区政策 DID 分析工具包">
+<meta name="twitter:description" content="七步 DID 全流程 + 口径诊断 + 异质性检验 + 三线表导出。">
+<meta name="twitter:image" content="https://fei212304-hue.github.io/cbec-did-toolkit/assets/fig1_trend.png">
 <style>
   :root{
     --bg:#f7f8fa; --card:#fff; --ink:#1f2329; --sub:#5b6470;
-    --line:#e4e7eb; --accent:#2563eb; --accent-soft:#eff4ff;
+    --line:#e4e7eb; --accent:#2563eb; --accent-dark:#1d4ed8; --accent-soft:#eff4ff;
+    --ok:#0f7b3f; --warn:#b45309; --bad:#b91c1c;
   }
   *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:72px}
   body{margin:0;background:var(--bg);color:var(--ink);
        font-family:"Microsoft YaHei","PingFang SC",-apple-system,"Segoe UI",sans-serif;
-       line-height:1.7}
+       line-height:1.75}
   a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+  .skip{position:absolute;left:-9999px;top:0;background:#fff;padding:10px 16px;z-index:99}
+  .skip:focus{left:12px;top:12px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+           overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+
+  nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);
+      backdrop-filter:saturate(180%) blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:18px;height:56px}
+  nav .brand{font-weight:700;font-size:15px}
+  nav .links{display:flex;gap:16px;overflow-x:auto;white-space:nowrap;
+             flex:1 1 auto;min-width:0;scrollbar-width:none}
+  nav .links::-webkit-scrollbar{display:none}
+  nav .links a{font-size:14px;color:var(--sub)}
+  nav .links a:hover{color:var(--accent)}
+
   header{background:linear-gradient(120deg,#eef4ff,#f8fbff);
-         border-bottom:1px solid var(--line);padding:56px 0 44px}
-  h1{margin:0 0 8px;font-size:34px;letter-spacing:-.5px}
+         border-bottom:1px solid var(--line);padding:52px 0 42px}
+  h1{margin:0 0 10px;font-size:34px;letter-spacing:-.5px}
   .mono{font-family:Consolas,"SF Mono",Menlo,monospace}
-  .lead{font-size:17px;color:var(--sub);margin:0 0 20px}
+  .lead{font-size:17px;color:var(--sub);margin:0 0 6px;max-width:62ch}
+  .lead strong{color:var(--ink)}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+  .badge{font-size:12.5px;padding:3px 10px;border-radius:20px;background:#fff;
+         border:1px solid var(--line);color:var(--sub)}
+  .badge b{color:var(--accent);font-weight:600}
+  .actions{display:flex;flex-wrap:wrap;gap:12px}
   .btn{display:inline-block;background:var(--accent);color:#fff;
-       padding:10px 18px;border-radius:8px;font-size:14px}
-  .btn:hover{opacity:.9}
-  section{padding:40px 0}
-  h2{font-size:22px;margin:0 0 18px;padding-left:12px;
-     border-left:4px solid var(--accent)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+       padding:10px 20px;border-radius:8px;font-size:14.5px;font-weight:600;
+       transition:background .15s}
+  .btn:hover{background:var(--accent-dark);text-decoration:none}
+  .btn.ghost{background:#fff;color:var(--accent);border:1px solid #c7d7fb}
+  .btn.ghost:hover{background:var(--accent-soft);color:var(--accent-dark)}
+
+  section{padding:44px 0}
+  section+section{border-top:1px solid var(--line)}
+  h2{font-size:22px;margin:0 0 6px;padding-left:12px;border-left:4px solid var(--accent)}
+  .sub{color:var(--sub);font-size:14.5px;margin:0 0 22px;padding-left:16px}
+  h3{font-size:16px;margin:0 0 6px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
         padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
   .card .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
              font-size:12px;padding:2px 8px;border-radius:20px;margin-bottom:8px}
-  .card h3{margin:0 0 6px;font-size:16px}
   .card p{margin:0;color:var(--sub);font-size:14px}
+  .card a.more{font-size:13px;display:inline-block;margin-top:10px}
+
   figure{background:var(--card);border:1px solid var(--line);border-radius:10px;
-         padding:18px;margin:0 0 24px;text-align:center}
-  figure img{max-width:100%;height:auto}
-  figcaption{font-size:13px;color:var(--sub);margin-top:10px}
+         padding:18px;margin:0 0 22px}
+  figure img{display:block;width:100%;height:auto;border-radius:4px}
+  figcaption{font-size:13.5px;color:var(--sub);margin-top:14px;line-height:1.65}
+  figcaption b{color:var(--ink)}
+
   .note{background:#fff8e6;border:1px solid #ffe2a8;border-radius:8px;
         padding:14px 18px;color:#6a5417;font-size:14px}
-  code{background:#f0f2f5;padding:1px 5px;border-radius:4px;font-size:13px}
-  footer{border-top:1px solid var(--line);padding:24px 0;color:var(--sub);font-size:13px}
+  .note code{background:#fff;border:1px solid #f0dcb0}
+  code{background:#f0f2f5;padding:1px 5px;border-radius:4px;font-size:13px;
+       font-family:Consolas,"SF Mono",Menlo,monospace}
+  pre{background:#1f2329;color:#e6e8eb;padding:16px 18px;border-radius:10px;
+      overflow-x:auto;font-size:13.2px;line-height:1.85;margin:0 0 16px}
+  pre code{background:none;padding:0;color:inherit;font-size:inherit}
+  pre .c{color:#8b95a3}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{padding:10px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{background:#f3f6fb;color:var(--sub);font-weight:600;font-size:13px}
+  tbody tr:last-child td{border-bottom:none}
+  td .yes{color:var(--ok);font-weight:600}
+  td .no{color:var(--bad);font-weight:600}
+
+  ul.pit{list-style:none;padding:0;margin:0;display:grid;gap:10px;
+         grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  ul.pit li{background:var(--card);border:1px solid var(--line);border-radius:10px;
+            padding:16px 18px;font-size:14px}
+  ul.pit b{display:block;margin-bottom:4px;font-size:14.5px}
+  ul.pit span{color:var(--sub)}
+
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:14px;margin:22px 0}
+  .kpi div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .kpi b{display:block;font-size:24px;letter-spacing:-.5px;color:var(--accent)}
+  .kpi small{color:var(--sub);font-size:13px;line-height:1.5;display:block;margin-top:2px}
+
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--sub);font-size:13px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+
+  @media (max-width:640px){
+    h1{font-size:27px}
+    th,td{font-size:12.5px;padding:8px 10px}
+    td:last-child,th:last-child{white-space:normal;min-width:92px}
+    figure{padding:10px}
+    .lead{font-size:15.5px}
+    section{padding:34px 0}
+    nav .brand{display:none}
+  }
+  @media print{
+    nav,.actions,.skip{display:none}
+    body{background:#fff}
+    section+section{border-top:none}
+    figure,.card{break-inside:avoid;box-shadow:none}
+  }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">跳到正文</a>
+
+<nav>
+  <div class="wrap">
+    <span class="brand">cbec-did-toolkit</span>
+    <div class="links">
+      <a href="#features">功能</a>
+      <a href="#findings">实测发现</a>
+      <a href="#results">结果预览</a>
+      <a href="#pitfalls">方法陷阱</a>
+      <a href="#start">快速开始</a>
+      <a href="#limits">数据与限制</a>
+    </div>
+  </div>
+</nav>
+
 <header>
   <div class="wrap">
     <h1><span class="mono">cbec-did-toolkit</span></h1>
-    <p class="lead">跨境电商综试区政策（DID）对上市公司影响 · 一站式实证分析工具包</p>
-    <a class="btn" href="https://github.com/fei212304-hue/cbec-did-toolkit">查看 GitHub 仓库 →</a>
+    <p class="lead">跨境电商综试区政策（DID）对上市公司影响 · 一站式实证分析工具包。</p>
+    <p class="lead">把「政策冲击 → 企业行为」做成 <strong>七个可跑通的模块</strong>：数据合并 → 政策变量 → 事件研究 → 口径诊断 → 异质性检验 → 论文三线表。换数据、换被解释变量，只改一个配置文件。</p>
+    <div class="badges">
+      <span class="badge"><b>v2.0</b> 七大模块</span>
+      <span class="badge"><b>22</b> 个回归测试全绿</span>
+      <span class="badge"><b>5.5 万</b> 行真实面板验证</span>
+      <span class="badge">Python 与 Stata 双实现</span>
+      <span class="badge">CC BY-NC 4.0</span>
+    </div>
+    <div class="actions">
+      <a class="btn" href="https://github.com/fei212304-hue/cbec-did-toolkit">查看 GitHub 仓库 →</a>
+      <a class="btn ghost" href="#start">三行命令跑起来</a>
+    </div>
   </div>
 </header>
 
-<main class="wrap">
-  <section>
+<main id="main" class="wrap">
+
+  <section id="features">
     <h2>七大功能模块</h2>
+    <p class="sub">前四个是 v1 的主体流程，后三个是 v2 新增，专门处理「结果做出来不成立」这件事。</p>
     <div class="grid">
       <div class="card">
         <span class="tag">模块 1</span>
         <h3>数据合并</h3>
-        <p>财务面板 × 城市政策面板，按「省份 + 城市 + 年份」做 m:1 匹配。实测匹配率 90.54%，未匹配样本可筛出。</p>
+        <p>财务面板 × 城市政策面板，按「省份 + 城市 + 年份」做 m:1 匹配。实测匹配 53,636 / 59,241 行（90.54%），未匹配样本可用 <code>_merge_policy</code> 筛出。</p>
+        <a class="more" href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/src/data_merge.py">src/data_merge.py →</a>
       </div>
       <div class="card">
         <span class="tag">模块 2</span>
         <h3>DID 变量构建</h3>
-        <p>联网核实八批 182 个综试区城市，生成 Treat / Post / DID。默认面板含 133 个未获批对照城市，可直接做 DID 回归。</p>
+        <p>八批 182 个综试区城市（截至 2025 年 4 月，无第九批），生成 Treat / Post / DID。面板含 315 城 × 26 年，其中 133 城为从未获批的对照组。</p>
+        <a class="more" href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/src/policy_did.py">src/policy_did.py →</a>
       </div>
       <div class="card">
         <span class="tag">模块 3</span>
         <h3>论文格式折线图</h3>
-        <p>五号宋体 + Times New Roman、图题在下、300dpi PNG + 矢量 PDF。提供拆分 / 合并 / 参考图三种版式。</p>
+        <p>五号宋体 + Times New Roman、图题在下、300dpi PNG + 矢量 PDF。提供拆分 / 合并 / 参考图三种版式，严格的版式无右边框。</p>
+        <a class="more" href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/src/trend_plot.py">src/trend_plot.py →</a>
       </div>
       <div class="card">
         <span class="tag">模块 4</span>
         <h3>事件研究与平行趋势</h3>
-        <p>双向固定效应 + 企业聚类标准误，输出各期系数与 95% 置信区间，并报告政策前系数联合 Wald χ² 检验。</p>
+        <p>双向固定效应 + 企业层面聚类，输出各期系数与 95% 置信区间，并报告政策前系数联合 Wald χ² 检验——不是靠肉眼看置信区间是否跨零。</p>
+        <a class="more" href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/src/event_study.py">src/event_study.py →</a>
       </div>
       <div class="card">
         <span class="tag">模块 5 · v2</span>
         <h3>被解释变量口径诊断</h3>
-        <p>7 种极端值处理口径各跑一遍基准回归，输出敏感性矩阵。识别「缩尾制造假阴性」——同一数据 p 值可在 0.606 与 0.029 之间跳。</p>
+        <p>7 种极端值处理口径各跑一遍基准回归，输出敏感性矩阵并判定稳健性等级。能识别「缩尾制造假阴性」——同一份数据 p 值可以在 0.05 与 0.61 之间跳。</p>
+        <a class="more" href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/src/diagnose.py">src/diagnose.py →</a>
       </div>
       <div class="card">
         <span class="tag">模块 6 · v2</span>
         <h3>异质性检验</h3>
-        <p>分组子样本回归 + 交互项 Wald 组间差异检验。自动拦下不可识别的分组，连续变量按企业全期均值分组以防政策反噬。</p>
+        <p>分组子样本回归 + 交互项模型 Wald 组间差异检验。回归前自动检查可识别性，连续变量按企业全期均值分组，防止分组本身被政策反噬。</p>
+        <a class="more" href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/src/heterogeneity.py">src/heterogeneity.py →</a>
       </div>
       <div class="card">
         <span class="tag">模块 7 · v2</span>
         <h3>三线表与森林图</h3>
-        <p>中文期刊三段线规范，列宽自动压进版心；森林图按维度配色并标注系数与显著性，直接可贴进论文。</p>
+        <p>中文期刊三段线规范（1.5pt / 0.75pt / 1.5pt），列宽自动压进 15.8cm 版心并锁定 fixed 布局；森林图按维度配色、标注系数与显著性。</p>
+        <a class="more" href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/src/export.py">src/export.py →</a>
       </div>
     </div>
   </section>
 
-  <section>
-    <h2>方法上的 6 个坑</h2>
-    <div class="card">
-      <p><a href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/docs/PITFALLS.md">docs/PITFALLS.md</a> 记录了真实踩过的 6 个坑，每条都附防护代码与回归测试：</p>
-      <p>① 缩尾会制造假阴性 · ② 平行趋势不通过时该换口径而非硬做 · ③ 单一批次分组在数学上不可识别 · ④ 分组变量会被政策反噬 · ⑤「一组显著一组不显著」不等于有异质性 · ⑥ 三线表会跑到纸外</p>
+  <section id="findings">
+    <h2>这个工具查出了什么</h2>
+    <p class="sub">拿仓库自带的 5.5 万行面板跑完七步，最有价值的产出不是「显著」，而是下面三件事。</p>
+
+    <div class="kpi">
+      <div><b>88 倍</b><small>同一份数据，7 种口径的 DID 系数极差（0.0986 → 0.0011）</small></div>
+      <div><b>3 / 7</b><small>清掉右尾的三种口径，全部被前定检验拒绝（p = 0.005–0.012）</small></div>
+      <div><b>2 / 3</b><small>三个异质性维度里组间差异显著的个数；<br>企业规模 p = 0.131 不显著</small></div>
+    </div>
+
+    <div class="tablewrap" style="margin-bottom:18px">
+      <table>
+        <caption class="sr-only">七种口径下的 DID 系数与政策前联合检验</caption>
+        <thead>
+          <tr><th>被解释变量口径</th><th>DID 系数</th><th>p 值</th><th>政策前联合检验 p</th><th>结论</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>原始值</td><td>0.0986</td><td>0.078</td><td><span class="yes">0.487 ✓</span></td><td>显著但被极端值主导</td></tr>
+          <tr><td>1% / 99% 缩尾</td><td>0.0459</td><td>0.055</td><td><span class="yes">0.245 ✓</span></td><td>边缘显著</td></tr>
+          <tr><td>对数 ln(1+x)</td><td>0.0176</td><td>0.050</td><td><span class="yes">0.171 ✓</span></td><td>显著</td></tr>
+          <tr><td>分位秩</td><td>0.0100</td><td>0.081</td><td><span class="yes">0.633 ✓</span></td><td>边缘显著</td></tr>
+          <tr><td>剔除 &gt; 100%</td><td>0.0018</td><td>0.462</td><td><span class="no">0.012 ✗</span></td><td>不显著</td></tr>
+          <tr><td>5% / 95% 缩尾</td><td>0.0032</td><td>0.205</td><td><span class="no">0.005 ✗</span></td><td>不显著</td></tr>
+          <tr><td>先剔除再缩尾</td><td>0.0011</td><td>0.606</td><td><span class="no">0.008 ✗</span></td><td>不显著</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <p style="color:var(--ink);margin-bottom:10px"><b>读这张表只需要三句话：</b></p>
+      <p style="margin-bottom:8px">① 系数从 0.0986 掉到 0.0011，差 <b>88 倍</b>。只报一个口径的结论，等于在报一个可以随便挑的数字。</p>
+      <p style="margin-bottom:8px">② 能通过前定检验的四种口径（原始 / 1-99 缩尾 / 对数 / 分位秩），都保留了右尾观测的量级或次序；把右尾大幅压缩或直接剔除的三种，前定检验全部在 5% 水平被拒绝（p = 0.005–0.012）。也就是说，效应只存在于那批本身就在跑不同趋势的观测里。</p>
+      <p style="margin:0">③ 异质性三个维度中，产权性质（Wald p = 0.0009）与行业属性（p = 0.015）组间差异显著，<b>企业规模（p = 0.131）不显著</b>——两组系数虽然符号相反，也不能宣称存在规模异质性。</p>
+    </div>
+
+    <div class="note">
+      <b>所以这个工具包的立场是：</b>这份数据不足以支撑「综试区降低企业代理成本」这个结论。工具的价值不在于把结果做显著，而在于让你在投稿之前就知道它站不站得住。如果换一份数据它变得稳健了，那才是真的稳健。
     </div>
   </section>
 
-  <section>
+  <section id="results">
     <h2>结果预览</h2>
+    <p class="sub">三张图都由 <code>python run_all.py</code> 直接产出，非手工绘制。</p>
+
     <figure>
-      <img src="assets/fig1_trend.png" alt="高管数字化背景时间趋势折线图">
-      <figcaption>图 3-1 变量时间趋势（演示代理变量：人智协同，两条曲线同图）</figcaption>
+      <img src="assets/fig1_trend.png" width="1401" height="848" decoding="async"
+           alt="折线图：2001 至 2024 年处理组与从未处理组企业的管理费用率年度中位数，背景柱形为累计获批综试区城市数">
+      <figcaption>
+        <b>图 1　政策分批推进与企业管理费用率趋势。</b>
+        左轴为管理费用率年度中位数（对右尾极端值稳健），红线是所在城市已获批的企业，蓝虚线是从未获批的城市。
+        右轴柱形为截至当年的累计获批城市数：2015 年首批仅杭州 1 城，2024 年累计 165 城，2025 年第八批后共 182 城。
+        2018 年的水平跳变源于报表格式调整（研发费用从管理费用中单列），并非政策效应，估计时由年份固定效应吸收。
+      </figcaption>
     </figure>
+
     <figure>
-      <img src="assets/fig2_parallel.png" alt="平行趋势检验图">
-      <figcaption>图 2 政策效应动态形态：政策前贴近 0，政策后跳升（示例被解释变量 AgC1_1）</figcaption>
+      <img src="assets/fig2_parallel.png" width="1971" height="1126" decoding="async"
+           alt="事件研究图：政策前后 -8 到 +5 期各期系数与 95% 置信区间，政策前系数均在零线附近，政策后第 0 至 3 期显著为正">
+      <figcaption>
+        <b>图 2　政策动态效应（事件研究）。</b>
+        口径为管理费用率 1%/99% 缩尾，控制企业固定效应与年份固定效应，标准误聚类到企业层面。
+        政策前系数联合检验 <b>Wald χ²(7) = 9.11，p = 0.245</b>，不能拒绝「政策前系数联合为 0」，平行趋势未被否定。
+        政策当期系数 +0.057（p = 0.017）、第 1 期 +0.051（p = 0.023）、第 2 期 +0.064（p = 0.004）。
+        注意：换成切掉右尾的口径，这张图的前定检验就不通过了，详见上一节。
+      </figcaption>
     </figure>
+
     <figure>
-      <img src="assets/fig3_forest.png" alt="异质性检验森林图">
-      <figcaption>图 3 异质性检验：分样本 DID 估计（按产权性质 / 企业规模 / 行业属性分组）</figcaption>
+      <img src="assets/fig3_forest.png" width="2022" height="1439" decoding="async"
+           alt="森林图：产权性质、企业规模、行业属性三个维度共六组的 DID 系数与 95% 置信区间">
+      <figcaption>
+        <b>图 3　异质性检验：分样本 DID 估计。</b>
+        国有企业 +0.0062（10% 水平显著）、非国有企业 −0.0025；大规模 +0.0014、小规模 +0.0006；
+        制造业 −0.0019、非制造业 +0.0021。组间差异由交互项模型的 Wald 检验给出：
+        产权性质 F = 11.02（p = 0.0009）、行业属性 F = 5.87（p = 0.015）显著，<b>企业规模 F = 2.28（p = 0.131）不显著</b>。
+      </figcaption>
     </figure>
   </section>
 
-  <section>
-    <h2>使用方式与限制</h2>
-    <div class="card">
-      <p>所有可变参数集中在 <code>src/config.py</code>：换数据、换被解释变量、换控制变量、改事件窗口、加分组维度只改这一个文件。</p>
-      <p>运行 <code>python run_all.py</code> 一键复现七步；<code>python -m unittest discover -s tests -v</code> 跑回归测试（22 个用例，其中 15 个逐条对应上面 6 个坑）。Stata 版 do 文件在 <code>do/</code>，提供中英文对照文件名。</p>
+  <section id="pitfalls">
+    <h2>方法上的 6 个坑</h2>
+    <p class="sub">
+      每一条都是真实踩过、并已在代码里加了防护和回归测试的。
+      完整说明与复现代码见
+      <a href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/docs/PITFALLS.md">docs/PITFALLS.md</a>
+      （文末另附一条 v1 阶段修过的坑，共 7 条）。
+    </p>
+    <ul class="pit">
+      <li><b>① 缩尾会制造假阴性</b><span>被解释变量的真实效应集中在右尾时，1%/99% 缩尾会把右尾压平，p 值从边缘显著直接变成 0.61。诊断模块会把这张敏感性矩阵直接摆给你看。</span></li>
+      <li><b>② 平行趋势不通过时，该换口径而不是硬做</b><span>三个候选被解释变量里，只有一个能通过政策前联合检验。这时候继续做回归是在赌，不是在做研究。</span></li>
+      <li><b>③ 有些分组在数学上不可识别</b><span>典型的「直辖市 vs 其他」：京津沪渝全在首批名单，组内从未处理企业为 0，处理变量与年份固定效应完全共线，系数会被吸收。工具会检测并跳过，而不是吐出一个误导性的数字。</span></li>
+      <li><b>④ 分组变量会被政策反噬</b><span>用当年值分组，分组本身成了政策的结果。连续变量必须先按企业全期均值定组，保证分组时不变。</span></li>
+      <li><b>⑤「一组显著、一组不显著」不等于有异质性</b><span>必须做交互项模型的 Wald 组间差异检验。这是审稿人最常挑的漏洞，也是本工具包唯一认可的异质性证据。</span></li>
+      <li><b>⑥ 三线表会跑到纸外</b><span>版心只有 15.8cm，且 Word 里单独设 <code>cell.width</code> 无效，必须锁定 table 的 fixed 布局并整体缩放列宽。</span></li>
+    </ul>
+  </section>
+
+  <section id="start">
+    <h2>快速开始</h2>
+    <p class="sub">仓库自带全部数据（含处理后的分析面板），clone 下来即可跑通全流程，无需另行下载。</p>
+
+<pre><code><span class="c"># 1. 克隆</span>
+git clone https://github.com/fei212304-hue/cbec-did-toolkit.git
+cd cbec-did-toolkit
+
+<span class="c"># 2. 安装依赖（7 个包）</span>
+pip install -r requirements.txt
+
+<span class="c"># 3. 一键跑七步，结果写入 output/figures 与 output/tables</span>
+python run_all.py
+
+<span class="c"># 4. 跑测试（22 个用例，其中 15 个逐条守护上面那 6 个坑）</span>
+python -m unittest discover -s tests -v</code></pre>
+
+    <div class="grid" style="margin-top:6px">
+      <div class="card">
+        <h3>运行环境</h3>
+        <p>Python ≥ 3.9，CI 在 3.11 上验证通过。依赖 pandas / numpy / matplotlib / statsmodels / linearmodels / openpyxl / python-docx。Stata 版为可选的 <code>do/</code> 目录，跑 Python 版不需要装 Stata。</p>
+      </div>
+      <div class="card">
+        <h3>换成你自己的数据</h3>
+        <p>只改 <code>src/config.py</code>：<code>DEFAULT_DEP_VAR</code>、<code>DEFAULT_CTRL</code>、<code>FIN_RAW</code>、<code>EVENT_MIN/MAX</code>、<code>HETERO_DIMS</code>、<code>DV_UPPER_BOUND</code>。功能源码不用动。</p>
+      </div>
+      <div class="card">
+        <h3>单独调用某个模块</h3>
+        <p>标准包导入与扁平导入均支持：<code>from src.diagnose import run_full</code> 或把 <code>src</code> 加入 <code>sys.path</code> 后 <code>from diagnose import run_full</code>。每个模块都有 <code>run_full()</code> 一步到位。</p>
+      </div>
     </div>
-    <p class="note" style="margin-top:16px">
-      ⚠️ 数据说明：本工具包所用的上市公司财务数据不含「出口规模」或「高管数字化背景」真实字段。示例以 <code>AgC1_1</code>（第一类代理成本-管理费用率）演示流程，拿到真实变量后改配置即可重出同款图与回归。异质性检验的演示数据 <code>examples/demo_hetero_data.csv</code> 为纯合成数据。许可：CC BY-NC 4.0（仅供学习与研究，请勿商用）。
+  </section>
+
+  <section id="limits">
+    <h2>数据与限制</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>数据来源</h3>
+        <p>财务面板来自商业数据库（已剔除金融业与 ST/PT 样本），综试区名单与获批批次为人工联网核实。公开版本已剔除供应商水印字段，读入函数也会自动丢弃同名列以防回灌。</p>
+      </div>
+      <div class="card">
+        <h3>为什么没有「出口规模」</h3>
+        <p>数据中不含「出口规模」「高管数字化背景」这类字段。示例统一用 <code>AgC1_1</code>（第一类代理成本·管理费用率）演示流程，拿到真实变量后改一行配置即可重出全套图表。</p>
+      </div>
+      <div class="card">
+        <h3>已知短板</h3>
+        <p>从未处理企业仅占 14.4%，TWFE 在多期交错处理下的加权问题无法回避；「直辖市 vs 其他」维度数学上不可识别；异质性演示数据 <code>examples/demo_hetero_data.csv</code> 为纯合成数据，仅用于跑通流程。</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:18px">
+      方法上的局限不会因为工具而消失。这个仓库能保证的是：口径选择、平行趋势、组间差异检验这三件事<b>不会被悄悄跳过</b>，而且跳过之后会留下痕迹。
     </p>
   </section>
+
 </main>
 
 <footer>
-  <div class="wrap">cbec-did-toolkit · 由 <a href="https://github.com/fei212304-hue">fei212304-hue</a> 维护 · 数据来自公开来源，公开版本已剔除供应商水印字段</div>
+  <div class="wrap">
+    <span>cbec-did-toolkit · 由 <a href="https://github.com/fei212304-hue">fei212304-hue</a> 维护</span>
+    <span>
+      <a href="https://github.com/fei212304-hue/cbec-did-toolkit/issues">问题反馈</a> ·
+      <a href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/LICENSE">CC BY-NC 4.0</a> ·
+      <a href="https://github.com/fei212304-hue/cbec-did-toolkit">源码</a>
+    </span>
+  </div>
 </footer>
 </body>
 </html>
