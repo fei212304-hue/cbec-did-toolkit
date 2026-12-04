@@ -14,7 +14,17 @@ data_merge.py —— 功能 1：上市公司财务数据 × 综试区政策数�
     - 返回 _merge 标记，未匹配样本（县级市/境外）可筛出。
 """
 import pandas as pd
-from config import CFG
+
+try:                       # 标准包导入：import src.data_merge
+    from .config import CFG
+except ImportError:        # 扁平导入：sys.path.insert(0,"src") 后 from data_merge import ...
+    from config import CFG
+
+
+def strip_watermark(df, cfg=CFG):
+    """剔除数据供应商打的水印列（_public 版本不应带这些列）。"""
+    cols = [c for c in cfg.WATERMARK_COLS if c in df.columns]
+    return df.drop(columns=cols) if cols else df
 
 
 def _normalize_keys(df, prov, city, year, cfg=CFG):
@@ -50,8 +60,10 @@ def merge_firm_policy(fin_df, policy_df, cfg=CFG, keep_cols=None):
                     （1=仅财务表, 2=仅政策表, 3=匹配成功）
         report    : dict，含匹配率等诊断信息
     """
-    fin = _normalize_keys(fin_df, cfg.KEY_PROV_FIN, cfg.KEY_CITY_FIN, cfg.KEY_YEAR_FIN, cfg)
-    pol = _normalize_keys(policy_df, cfg.KEY_PROV_POL, cfg.KEY_CITY_POL, cfg.KEY_YEAR_POL, cfg)
+    fin = strip_watermark(fin_df, cfg)
+    pol = strip_watermark(policy_df, cfg)
+    fin = _normalize_keys(fin, cfg.KEY_PROV_FIN, cfg.KEY_CITY_FIN, cfg.KEY_YEAR_FIN, cfg)
+    pol = _normalize_keys(pol, cfg.KEY_PROV_POL, cfg.KEY_CITY_POL, cfg.KEY_YEAR_POL, cfg)
 
     keys = ["省份", "城市", "年份"]
 

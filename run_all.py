@@ -44,8 +44,10 @@ def main():
 
     # ---------- 2. DID 变量构建 ----------
     step("步骤 2/4  DID 变量构建：城市名单 → 城市-年份面板")
-    did_panel = load_list_and_build()
+    did_panel = load_list_and_build()   # 默认 source="policy"，含控制组
     print("  生成面板形状:", did_panel.shape)
+    print("  实验组城市:", int(did_panel.loc[did_panel[CFG.VAR_TREAT] == 1, "城市"].nunique()))
+    print("  控制组城市:", int(did_panel.loc[did_panel[CFG.VAR_TREAT] == 0, "城市"].nunique()))
     print("  Treat/Post/DID 合计:",
           int(did_panel[CFG.VAR_TREAT].sum()),
           int(did_panel[CFG.VAR_POST].sum()),
@@ -70,8 +72,12 @@ def main():
         df = pd.read_stata(final, convert_categoricals=False)
         r = run_full(df)
         print("  回归样本量 N =", r["n"])
+        pt = r["pretest"]
+        print("  政策前联合检验(Wald chi2): chi2=%.4f, df=%d, p=%.4f → %s"
+              % (pt["chi2"], pt["df"], pt["p"], pt["conclusion"]))
         print(r["points"].to_string(index=False))
         print("  图已保存:", r["png"], "|", r["pdf"])
+        print("  检验报告:", r["report"])
     else:
         print("  跳过：未找到", final)
 

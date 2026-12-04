@@ -15,7 +15,11 @@ policy_did.py —— 功能 2：从"城市获批年份"构建 DID 政策虚拟�
 """
 import pandas as pd
 import numpy as np
-from config import CFG
+
+try:                       # 标准包导入：import src.policy_did
+    from .config import CFG
+except ImportError:        # 扁平导入
+    from config import CFG
 
 
 def build_did_from_city_year(panel, policy_year_col=None, cfg=CFG):
@@ -46,7 +50,9 @@ def build_did_panel_from_list(list_df, years, year_col=None,
                               city_col="城市", prov_col="所属省份",
                               year_approved_col="设立年份", cfg=CFG):
     """
-    从"城市名单"生成完整的"省份×城市×年份" DID 面板。
+    ⚠️ 注意：这里只有名单上的获批城市，生成的面板**全部 Treat=1，没有控制组**，
+    只能用于展示政策城市自身的时间形态，**不能用于 DID 回归**。
+    要做 DID 请用 build_did_panel_from_policy()（含未获批的对照城市）。
 
     参数
     ----
@@ -67,9 +73,60 @@ def build_did_panel_from_list(list_df, years, year_col=None,
     return build_did_from_city_year(panel, cfg.KEY_POLICY_YR, cfg)
 
 
-def load_list_and_build(list_path=None, years=range(2000, 2026), cfg=CFG):
-    """便捷入口：从整理版 xlsx 名单构建 DID 面板。"""
+def build_did_panel_from_policy(policy_df, cfg=CFG):
+    """
+    从**政策原始面板**（含未获批城市）构建可用于 DID 回归的城市-年份面板。
+
+    政策表覆盖 315 个地级市：182 个获批城市（Treat=1）+ 133 个从未获批的
+    对照城市（Treat=0）。这是 DID 所需的实验组/控制组结构。
+
+    参数
+    ----
+    policy_df : DataFrame，含 年份/所属省份/城市/城市代码/设定政策年份
+                （也兼容列名"政策年份"或"设立年份"）
+
+    返回
+    ----
+    DataFrame[年份, 所属省份, 城市, 城市代码, 政策年份, Treat_CBEC, Post_CBEC, DID_CBEC]
+    """
     import os
+    d = policy_df.copy()
+    for c in list(getattr(cfg, "WATERMARK_COLS", [])):   # 防御性去水印
+        if c in d.columns:
+            d = d.drop(columns=[c])
+
+    py_col = cfg.KEY_POLICY_YR
+    if py_col not in d.columns:
+        for cand in ("政策年份", "设立年份"):
+            if cand in d.columns:
+                d = d.rename(columns={cand: py_col})
+                break
+        else:
+            raise KeyError("政策表里找不到获批年份列（%s / 政策年份 / 设立年份）" % py_col)
+
+    d = build_did_from_city_year(d, py_col, cfg)
+    d = d.rename(columns={py_col: "政策年份"})
+    keep = ["年份", "所属省份", "城市", "城市代码", "政策年份",
+            cfg.VAR_TREAT, cfg.VAR_POST, cfg.VAR_DID]
+    keep = [c for c in keep if c in d.columns]
+    return d[keep].sort_values(["所属省份", "城市", "年份"]).reset_index(drop=True)
+
+
+def load_list_and_build(list_path=None, years=range(2000, 2026), cfg=CFG,
+                        source="policy"):
+    """
+    便捷入口：构建 DID 面板。
+
+    source="policy"（默认）：从政策原始表读取 315 城 → **含控制组，可用于 DID 回归**。
+    source="list"          ：从 182 城名单展开 → 全部 Treat=1，仅供展示，勿用于回归。
+    """
+    import os
+    if source == "policy":
+        pol_path = os.path.join(cfg.DATA_RAW, cfg.POLICY_RAW)
+        pol = pd.read_stata(pol_path, convert_categoricals=False)
+        return build_did_panel_from_policy(pol, cfg)
+    if source != "list":
+        raise ValueError("source 只能是 'policy' 或 'list'，收到：%r" % source)
     list_path = list_path or os.path.join(cfg.DATA_RAW, cfg.POLICY_LIST)
     lst = pd.read_excel(list_path)
     return build_did_panel_from_list(lst, years, cfg=cfg)
@@ -78,4 +135,6 @@ def load_list_and_build(list_path=None, years=range(2000, 2026), cfg=CFG):
 if __name__ == "__main__":
     panel = load_list_and_build()
     print("生成城市-年份 DID 面板:", panel.shape)
+    print("实验组城市:", panel.loc[panel[CFG.VAR_TREAT] == 1, "城市"].nunique())
+    print("控制组城市:", panel.loc[panel[CFG.VAR_TREAT] == 0, "城市"].nunique())
     print(panel[[CFG.VAR_TREAT, CFG.VAR_POST, CFG.VAR_DID]].sum())

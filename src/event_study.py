@@ -13,7 +13,9 @@ event_study.py —— 功能 4：事件研究回归 + 平行趋势检验图
     run_full(df, ...)  -> 一步到位：回归 + 画图 + 存系数表
 
 【论文写作提示】
-    政策前各期 β_k 若不显著异于 0（置信区间跨过水平线）→ 平行趋势成立。
+    政策前各期 β_k 若不显著异于 0（置信区间跨过水平线）→ 平行趋势未被否定。
+    更严谨的做法是报告政策前系数**联合检验**（pre_trend_test 的 Wald χ² 检验）：
+    p ≥ 0.05 才可说"不能拒绝平行趋势"，不能只靠肉眼看置信区间。
     政策后 β_k 若显著（置信区间整体在水平线上方）→ 政策有正向效应。
 """
 import os
@@ -29,7 +31,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
-from config import CFG
+try:                       # 标准包导入：import src.event_study
+    from .config import CFG
+except ImportError:        # 扁平导入
+    from config import CFG
 
 
 def _event_dummies(df, rel, cfg):
@@ -97,6 +102,51 @@ def event_study_regression(df, dep_var=None, ctrl=None, cfg=CFG,
     return points, res, int(res.nobs)
 
 
+def pre_trend_test(res, cfg=CFG):
+    """
+    对政策前各期系数做**联合显著性检验**（Wald χ² 检验，大样本下等价 F 检验）。
+
+    H0：所有政策前系数同时为 0（即平行趋势成立）。
+    p ≥ alpha  → 不能拒绝 H0，可写"平行趋势假设未被否定"。
+    p < alpha  → 拒绝 H0，平行趋势存疑，需换设定/加 covariates。
+
+    注意：linearmodels 没有 f_test，其 wald_test 返回的是 χ²(q) 统计量，
+    论文里应写"Wald χ² 检验"，不要误标成 F 值。
+
+    参数
+    ----
+    res : event_study_regression 返回的 linearmodels 回归结果
+
+    返回
+    ----
+    dict：n_pre（检验期数）、chi2、df、p、alpha、conclusion
+    """
+    names = list(res.params.index)
+    # 基准期是 -1（不进回归），政策前是 D_m2、D_m3 ...
+    pre_cols = [c for c in names
+                if c.startswith("D_m") and c[3:].isdigit()
+                and int(c[3:]) > abs(cfg.EVENT_BASE)]
+    if not pre_cols:
+        return {"n_pre": 0, "chi2": float("nan"), "df": 0, "p": float("nan"),
+                "alpha": cfg.PRETEST_ALPHA, "conclusion": "无政策前期，无法检验"}
+    R = np.zeros((len(pre_cols), len(names)))
+    for i, c in enumerate(pre_cols):
+        R[i, names.index(c)] = 1.0
+    wt = res.wald_test(R)                  # 返回 chi2(q)，不是 F
+    stat = float(np.asarray(wt.stat).ravel()[0])
+    pval = float(np.asarray(wt.pval).ravel()[0])
+    ok = (pval >= cfg.PRETEST_ALPHA)
+    return {
+        "n_pre": len(pre_cols),
+        "chi2": stat,
+        "df": len(pre_cols),
+        "p": pval,
+        "alpha": cfg.PRETEST_ALPHA,
+        "conclusion": ("不能拒绝“政策前系数联合为0”，平行趋势假设未被否定"
+                       if ok else "拒绝“政策前系数联合为0”，平行趋势假设存疑"),
+    }
+
+
 def plot_parallel_trend(points, title, source, out_prefix, cfg=CFG,
                         xlabel="政策前后", ylabel="政策效应"):
     """按参考图格式画平行趋势图，保存 PNG(300dpi) 与 PDF(矢量)。返回路径。"""
@@ -153,11 +203,27 @@ def run_full(df, dep_var=None, ctrl=None, title=None, source=None,
                         "竖虚线为政策时点，水平线为零效应线。")
 
     points, res, n = event_study_regression(df, dep_var, ctrl, cfg, **kw)
+    pretest = pre_trend_test(res, cfg)
     os.makedirs(cfg.OUTPUT_TABLE, exist_ok=True)
     points.to_csv(os.path.join(cfg.OUTPUT_TABLE, out_prefix + "_系数表.csv"),
                   index=False, encoding="utf-8-sig")
+
+    # 平行趋势联合检验报告：论文里应引用这里的 F 值与 p 值
+    rep_path = os.path.join(cfg.OUTPUT_TABLE, out_prefix + "_平行趋势检验.txt")
+    with open(rep_path, "w", encoding="utf-8") as f:
+        f.write("政策前系数联合检验（H0: 政策前各期系数同时为 0）\n")
+        f.write("=" * 55 + "\n")
+        f.write("检验类型 : Wald chi2 联合检验（大样本下等价 F 检验）\n")
+        f.write("检验期数 : %d（自由度 df=%d）\n" % (pretest["n_pre"], pretest["df"]))
+        f.write("chi2 值  : %.4f\n" % pretest["chi2"])
+        f.write("p 值     : %.4f\n" % pretest["p"])
+        f.write("显著性水平: %.2f\n" % pretest["alpha"])
+        f.write("结论     : %s\n" % pretest["conclusion"])
+        f.write("\n回归样本量 N = %d；被解释变量 = %s\n" % (n, dep_var))
+
     png, pdf = plot_parallel_trend(points, title, source, out_prefix, cfg)
-    return {"points": points, "n": n, "png": png, "pdf": pdf, "res": res}
+    return {"points": points, "n": n, "pretest": pretest,
+            "png": png, "pdf": pdf, "res": res, "report": rep_path}
 
 
 if __name__ == "__main__":

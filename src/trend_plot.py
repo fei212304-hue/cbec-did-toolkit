@@ -18,7 +18,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from config import CFG
+try:                       # 标准包导入：import src.trend_plot
+    from .config import CFG
+except ImportError:        # 扁平导入
+    from config import CFG
 
 
 def yearly_summary(df, value_col, year_col="year"):

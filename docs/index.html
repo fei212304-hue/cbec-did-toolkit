@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cbec-did-toolkit · 跨境电商综试区政策 DID 分析工具包</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#fff; --ink:#1f2329; --sub:#5b6470;
+    --line:#e4e7eb; --accent:#2563eb; --accent-soft:#eff4ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Microsoft YaHei","PingFang SC",-apple-system,"Segoe UI",sans-serif;
+       line-height:1.7}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+  header{background:linear-gradient(120deg,#eef4ff,#f8fbff);
+         border-bottom:1px solid var(--line);padding:56px 0 44px}
+  h1{margin:0 0 8px;font-size:34px;letter-spacing:-.5px}
+  .mono{font-family:Consolas,"SF Mono",Menlo,monospace}
+  .lead{font-size:17px;color:var(--sub);margin:0 0 20px}
+  .btn{display:inline-block;background:var(--accent);color:#fff;
+       padding:10px 18px;border-radius:8px;font-size:14px}
+  .btn:hover{opacity:.9}
+  section{padding:40px 0}
+  h2{font-size:22px;margin:0 0 18px;padding-left:12px;
+     border-left:4px solid var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+        padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .card .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+             font-size:12px;padding:2px 8px;border-radius:20px;margin-bottom:8px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--sub);font-size:14px}
+  figure{background:var(--card);border:1px solid var(--line);border-radius:10px;
+         padding:18px;margin:0 0 24px;text-align:center}
+  figure img{max-width:100%;height:auto}
+  figcaption{font-size:13px;color:var(--sub);margin-top:10px}
+  .note{background:#fff8e6;border:1px solid #ffe2a8;border-radius:8px;
+        padding:14px 18px;color:#6a5417;font-size:14px}
+  code{background:#f0f2f5;padding:1px 5px;border-radius:4px;font-size:13px}
+  footer{border-top:1px solid var(--line);padding:24px 0;color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1><span class="mono">cbec-did-toolkit</span></h1>
+    <p class="lead">跨境电商综试区政策（DID）对上市公司影响 · 一站式实证分析工具包</p>
+    <a class="btn" href="https://github.com/fei212304-hue/cbec-did-toolkit">查看 GitHub 仓库 →</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>四大功能模块</h2>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">模块 1</span>
+        <h3>数据合并</h3>
+        <p>财务面板 × 城市政策面板，按「省份 + 城市 + 年份」做 m:1 匹配。实测匹配率 90.54%，未匹配样本可筛出。</p>
+      </div>
+      <div class="card">
+        <span class="tag">模块 2</span>
+        <h3>DID 变量构建</h3>
+        <p>联网核实八批 182 个综试区城市，生成 Treat / Post / DID。默认面板含 133 个未获批对照城市，可直接做 DID 回归。</p>
+      </div>
+      <div class="card">
+        <span class="tag">模块 3</span>
+        <h3>论文格式折线图</h3>
+        <p>五号宋体 + Times New Roman、图题在下、300dpi PNG + 矢量 PDF。提供拆分 / 合并 / 参考图三种版式。</p>
+      </div>
+      <div class="card">
+        <span class="tag">模块 4</span>
+        <h3>事件研究与平行趋势</h3>
+        <p>双向固定效应 + 企业聚类标准误，输出各期系数与 95% 置信区间，并报告政策前系数联合 Wald χ² 检验。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>结果预览</h2>
+    <figure>
+      <img src="assets/fig1_trend.png" alt="高管数字化背景时间趋势折线图">
+      <figcaption>图 3-1 变量时间趋势（演示代理变量：人智协同，两条曲线同图）</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/fig2_parallel.png" alt="平行趋势检验图">
+      <figcaption>图 2 政策效应动态形态：政策前贴近 0，政策后跳升（示例被解释变量 AgC1_1）</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>使用方式与限制</h2>
+    <div class="card">
+      <p>所有可变参数集中在 <code>src/config.py</code>：换数据、换被解释变量、换控制变量、改事件窗口只改这一个文件。</p>
+      <p>运行 <code>python run_all.py</code> 一键复现四步；<code>python -m unittest discover -s tests -v</code> 跑回归测试。Stata 版 do 文件在 <code>do/</code>，提供中英文对照文件名。</p>
+    </div>
+    <p class="note" style="margin-top:16px">
+      ⚠️ 数据说明：本工具包所用的上市公司财务数据不含「出口规模」或「高管数字化背景」真实字段。示例以 <code>AgC1_1</code>（第一类代理成本-管理费用率）演示流程，拿到真实变量后改配置即可重出同款图与回归。许可：CC BY-NC 4.0（仅供学习与研究，请勿商用）。
+    </p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">cbec-did-toolkit · 由 <a href="https://github.com/fei212304-hue">fei212304-hue</a> 维护 · 数据来自公开来源，公开版本已剔除供应商水印字段</div>
+</footer>
+</body>
+</html>

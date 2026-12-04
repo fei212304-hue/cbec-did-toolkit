@@ -58,6 +58,14 @@ class Config:
     EVENT_MAX       = 5          # 事件研究窗口终点
     EVENT_BASE      = -1         # 基准期（系数归一化为 0）
 
+    # ---------- 数据卫生 ----------
+    # 数据供应商在财务表里打了水印列，公开版本一律剔除；
+    # 读入任何来源的 dta 时也会自动 drop 掉同名列，防止回灌。
+    WATERMARK_COLS = ["知行数据分析", "淘宝知行数据分析"]
+
+    # ---------- 检验配置 ----------
+    PRETEST_ALPHA = 0.05   # 政策前系数联合检验（Wald/F）的显著性水平
+
     # ---------- 出图配置 ----------
     FONT_CN         = "SimSun"          # 中文：宋体（五号 = 10.5pt）
     FONT_EN         = "Times New Roman" # 数字/英文：Times New Roman
