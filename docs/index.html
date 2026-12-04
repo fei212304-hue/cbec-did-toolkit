@@ -54,7 +54,7 @@
 
 <main class="wrap">
   <section>
-    <h2>四大功能模块</h2>
+    <h2>七大功能模块</h2>
     <div class="grid">
       <div class="card">
         <span class="tag">模块 1</span>
@@ -76,6 +76,29 @@
         <h3>事件研究与平行趋势</h3>
         <p>双向固定效应 + 企业聚类标准误，输出各期系数与 95% 置信区间，并报告政策前系数联合 Wald χ² 检验。</p>
       </div>
+      <div class="card">
+        <span class="tag">模块 5 · v2</span>
+        <h3>被解释变量口径诊断</h3>
+        <p>7 种极端值处理口径各跑一遍基准回归，输出敏感性矩阵。识别「缩尾制造假阴性」——同一数据 p 值可在 0.606 与 0.029 之间跳。</p>
+      </div>
+      <div class="card">
+        <span class="tag">模块 6 · v2</span>
+        <h3>异质性检验</h3>
+        <p>分组子样本回归 + 交互项 Wald 组间差异检验。自动拦下不可识别的分组，连续变量按企业全期均值分组以防政策反噬。</p>
+      </div>
+      <div class="card">
+        <span class="tag">模块 7 · v2</span>
+        <h3>三线表与森林图</h3>
+        <p>中文期刊三段线规范，列宽自动压进版心；森林图按维度配色并标注系数与显著性，直接可贴进论文。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>方法上的 6 个坑</h2>
+    <div class="card">
+      <p><a href="https://github.com/fei212304-hue/cbec-did-toolkit/blob/main/docs/PITFALLS.md">docs/PITFALLS.md</a> 记录了真实踩过的 6 个坑，每条都附防护代码与回归测试：</p>
+      <p>① 缩尾会制造假阴性 · ② 平行趋势不通过时该换口径而非硬做 · ③ 单一批次分组在数学上不可识别 · ④ 分组变量会被政策反噬 · ⑤「一组显著一组不显著」不等于有异质性 · ⑥ 三线表会跑到纸外</p>
     </div>
   </section>
 
@@ -89,16 +112,20 @@
       <img src="assets/fig2_parallel.png" alt="平行趋势检验图">
       <figcaption>图 2 政策效应动态形态：政策前贴近 0，政策后跳升（示例被解释变量 AgC1_1）</figcaption>
     </figure>
+    <figure>
+      <img src="assets/fig3_forest.png" alt="异质性检验森林图">
+      <figcaption>图 3 异质性检验：分样本 DID 估计（按产权性质 / 企业规模 / 行业属性分组）</figcaption>
+    </figure>
   </section>
 
   <section>
     <h2>使用方式与限制</h2>
     <div class="card">
-      <p>所有可变参数集中在 <code>src/config.py</code>：换数据、换被解释变量、换控制变量、改事件窗口只改这一个文件。</p>
-      <p>运行 <code>python run_all.py</code> 一键复现四步；<code>python -m unittest discover -s tests -v</code> 跑回归测试。Stata 版 do 文件在 <code>do/</code>，提供中英文对照文件名。</p>
+      <p>所有可变参数集中在 <code>src/config.py</code>：换数据、换被解释变量、换控制变量、改事件窗口、加分组维度只改这一个文件。</p>
+      <p>运行 <code>python run_all.py</code> 一键复现七步；<code>python -m unittest discover -s tests -v</code> 跑回归测试（22 个用例，其中 15 个逐条对应上面 6 个坑）。Stata 版 do 文件在 <code>do/</code>，提供中英文对照文件名。</p>
     </div>
     <p class="note" style="margin-top:16px">
-      ⚠️ 数据说明：本工具包所用的上市公司财务数据不含「出口规模」或「高管数字化背景」真实字段。示例以 <code>AgC1_1</code>（第一类代理成本-管理费用率）演示流程，拿到真实变量后改配置即可重出同款图与回归。许可：CC BY-NC 4.0（仅供学习与研究，请勿商用）。
+      ⚠️ 数据说明：本工具包所用的上市公司财务数据不含「出口规模」或「高管数字化背景」真实字段。示例以 <code>AgC1_1</code>（第一类代理成本-管理费用率）演示流程，拿到真实变量后改配置即可重出同款图与回归。异质性检验的演示数据 <code>examples/demo_hetero_data.csv</code> 为纯合成数据。许可：CC BY-NC 4.0（仅供学习与研究，请勿商用）。
     </p>
   </section>
 </main>
