@@ -63,6 +63,36 @@ class Config:
     # 读入任何来源的 dta 时也会自动 drop 掉同名列，防止回灌。
     WATERMARK_COLS = ["知行数据分析", "淘宝知行数据分析"]
 
+    # ---------- 被解释变量口径诊断（功能 5）----------
+    # 财务比率常因分母过小而出现极端值。直接缩尾可能抹掉真实效应：
+    # 若效应集中在右尾，缩尾会把右尾压平 → 假阴性（实测 p 从 0.078 变 0.606）。
+    # 诊断模块会把下列口径全部跑一遍，让结论对口径的敏感度一目了然。
+    DV_UPPER_BOUND = 1.0        # 超过该值视为异常（管理费用率 >100% 不成立）；None = 不剔除
+    DV_WINSOR      = (0.01, 0.99)
+    DV_WINSOR_ALT  = (0.05, 0.95)
+    DV_RANK_PCT    = True       # 是否生成分位秩口径（对极端值免疫，但量级不可直接解释）
+
+    # ---------- 异质性检验（功能 6）----------
+    # 每个维度声明：名称、分组变量、高低组标签、分组方式
+    #   binary            : 0/1 变量，1 为高组
+    #   firm_mean_median  : 连续变量，按企业全期均值的中位数二分
+    #                       （时不变，避免分组本身被政策影响 → 内生分组）
+    #   startswith        : 字符串前缀判断（如行业代码 C 开头 = 制造业）
+    HETERO_DIMS = [
+        {"name": "产权性质", "col": "SOE",      "hi": "国有企业", "lo": "非国有企业",
+         "type": "binary"},
+        {"name": "企业规模", "col": "Size",     "hi": "大规模",   "lo": "小规模",
+         "type": "firm_mean_median"},
+        {"name": "行业属性", "col": "Industry", "hi": "制造业",   "lo": "非制造业",
+         "type": "startswith", "token": "C"},
+    ]
+    HETERO_MIN_FIRM = 30        # 每组最少企业数，低于此值报警
+    FOREST_COLORS  = ["#1f4e79", "#a03030", "#2e6b47", "#6a4c93", "#8a6d3b"]
+
+    # ---------- 三线表导出（功能 7）----------
+    PAGE_WIDTH_CM  = 15.8       # 版心宽度 = A4(21cm) − 左右边距各 2.6cm，超出会溢出页面
+    TABLE_FONT_PT  = 9.5        # 三线表正文字号（中文期刊常用小五）
+
     # ---------- 检验配置 ----------
     PRETEST_ALPHA = 0.05   # 政策前系数联合检验（Wald/F）的显著性水平
 
@@ -75,3 +105,19 @@ class Config:
 
 
 CFG = Config()
+
+
+def resolve_year_col(df, year_col=None):
+    """
+    年份列自动识别：优先用传入值，其次"年份"，再其次 "year"。
+
+    本工具包同时支持中文列名（年份）与英文列名（year）的面板数据，
+    各功能模块统一走这个函数，避免换数据时到处报 KeyError。
+    """
+    if year_col and year_col in df.columns:
+        return year_col
+    for c in ("年份", "year", "Year", "YEAR"):
+        if c in df.columns:
+            return c
+    raise KeyError("找不到年份列（已尝试：年份 / year / Year / YEAR），"
+                   "请显式传入 year_col 参数")
